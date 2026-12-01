@@ -176,7 +176,8 @@ td.pts{font-weight:700;color:var(--azul)}
 .tanda .tl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--gris)}
 .tanda.activa{border-color:var(--verde);box-shadow:0 0 0 2px #dcefd9}
 .tanda.activa .tl{color:var(--verde)}
-.tanda.agotada{opacity:.55}
+.tanda.agotada{border-color:var(--rojo);background:#fbeeeb}
+.tanda.agotada .tl{color:var(--rojo);font-size:14px}
 .tanda.agotada .tp{text-decoration:line-through}
 .fiesta{background:linear-gradient(135deg,#173c6f,#2a1f5c);color:#fff;border:0}
 .fiesta h2{color:#fff}
@@ -578,7 +579,7 @@ function aliasHtml(){
 function tandasHtml(F){
   return '<div class="tandas">' + (F.tandas||[]).map(function(t,i){
     var st = i===F.activa ? 'activa' : (t.quedan<=0 ? 'agotada' : 'proxima');
-    var lab = st==='activa' ? 'A la venta · quedan '+t.quedan : st==='agotada' ? 'Agotada' : 'Próximamente';
+    var lab = st==='activa' ? 'A la venta'+(PIN ? ' · quedan '+t.quedan : '') : st==='agotada' ? 'SOLD OUT' : 'Próximamente';
     return '<div class="tanda '+st+'"><div class="tn">'+esc(t.nombre)+'</div><div class="tp">'+(t.precio==null?'$ xx.xxx':fmtPesos(t.precio))+'</div><div class="tl">'+lab+'</div></div>';
   }).join('') + '</div>';
 }
