@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Naecitu · Seven Mixto · Club San Fernando</title>
-<meta name="description" content="Torneo de hockey seven mixto en Club San Fernando. Inscripción de equipos, entradas para el After, fixture y resultados.">
+<meta name="description" content="Torneo de hockey seven mixto en Club San Fernando. Fixture, resultados y entradas para el After.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Naecitu · Seven Mixto">
-<meta property="og:description" content="Sábado 5 de diciembre · Club San Fernando. Inscribí tu equipo y comprá tus entradas para el After.">
+<meta property="og:description" content="Sábado 5 de diciembre · Club San Fernando. Fixture, resultados y entradas para el After.">
 <meta property="og:image" content="https://naecitu.github.io/logo.png">
 <meta property="og:url" content="https://naecitu.github.io/">
 <meta name="theme-color" content="#173c6f">
@@ -219,7 +219,6 @@ td.pts{font-weight:700;color:var(--azul)}
 
 <nav><div class="wrap tabs" role="tablist" id="tabs">
   <button class="tab" data-t="inicio" aria-selected="true">Inicio</button>
-  <button class="tab cta" data-t="inscripcion" aria-selected="false">Inscribirse</button>
   <button class="tab" data-t="fiesta" aria-selected="false">Entradas After</button>
   <button class="tab" data-t="fixture" aria-selected="false">Fixture</button>
   <button class="tab" data-t="posiciones" aria-selected="false">Posiciones</button>
@@ -456,12 +455,9 @@ function rInicio(){
   var abierta = cfg('inscripcionAbierta') === 'si';
   $('#s-inicio').innerHTML =
     mapaEvento()
-    + (abierta ? '<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">Inscripción abierta</h2><div class="muted small">Equipos mixtos · desde '+esc(cfg('minJugadores'))+' jugadores, sin límite</div></div><button class="btn verde" onclick="irA(\'inscripcion\')">Anotar equipo</button></div>'
-             : '<div class="card"><h2 style="margin:0">Inscripción cerrada</h2></div>')
     + infoTorneo()
     + '<h2 style="margin:18px 0 10px">Avisos</h2>' + avisos
-    + (cfg('contacto') ? '<div class="card"><h3>Contacto</h3><p style="margin:0;white-space:pre-wrap">'+esc(cfg('contacto'))+'</p></div>' : '')
-    + bloquePago();
+    + (cfg('contacto') ? '<div class="card"><h3>Contacto</h3><p style="margin:0;white-space:pre-wrap">'+esc(cfg('contacto'))+'</p></div>' : '');
 }
 
 /* ============ Inscripción ============ */
@@ -1095,7 +1091,7 @@ function aAvisos(){
   $('#f-av').onsubmit = function(e){ e.preventDefault(); guardar(api('adminAviso', PIN, {titulo:$('#av-t').value, texto:$('#av-x').value, fijado:$('#av-f').checked}), 'Aviso publicado'); };
   $('#adm').querySelectorAll('[data-del]').forEach(function(b){ b.onclick = function(){ if(confirm('¿Borrar aviso?')) guardar(api('adminBorrarAviso', PIN, b.dataset.del), 'Aviso borrado'); }; });
   var link = function(cb){ api('getUrl').then(cb).catch(function(){ cb(''); }); };
-  $('#b-wa').onclick = function(){ link(function(u){ window.open('https://wa.me/?text='+encodeURIComponent('🏑 Naecitu · Seven Mixto en '+cfg('sede')+'\nInscripción, fixture y resultados: '+u), '_blank'); }); };
+  $('#b-wa').onclick = function(){ link(function(u){ window.open('https://wa.me/?text='+encodeURIComponent('🏑 Naecitu · Seven Mixto en '+cfg('sede')+'\nFixture, resultados y entradas After: '+u), '_blank'); }); };
   $('#b-link').onclick = function(){ link(function(u){ (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copiado');}).catch(function(){ prompt('Link:', u); }); }); };
 }
 function aConfig(){
