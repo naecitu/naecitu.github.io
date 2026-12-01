@@ -578,7 +578,7 @@ function aliasHtml(){
 function tandasHtml(F){
   return '<div class="tandas">' + (F.tandas||[]).map(function(t,i){
     var st = i===F.activa ? 'activa' : (t.quedan<=0 ? 'agotada' : 'proxima');
-    var lab = st==='activa' ? 'A la venta · quedan '+t.quedan : st==='agotada' ? 'SOLD OUT' : 'Próximamente';
+    var lab = st==='activa' ? 'A la venta'+(PIN ? ' · quedan '+t.quedan : '') : st==='agotada' ? 'SOLD OUT' : 'Próximamente';
     return '<div class="tanda '+st+'"><div class="tn">'+esc(t.nombre)+'</div><div class="tp">'+(t.precio==null?'$ xx.xxx':fmtPesos(t.precio))+'</div><div class="tl">'+lab+'</div></div>';
   }).join('') + '</div>';
 }
