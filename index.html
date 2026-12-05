@@ -726,10 +726,16 @@ function rEquipos(){
 }
 
 /* ============ Fixture ============ */
+function gruposCompletos(){
+  var z = ((D && D.partidos) || []).filter(function(p){ return p.fase==='Zona'; });
+  return z.length > 0 && z.every(function(p){ return !(p.gl===''||p.gl==null||p.gv===''||p.gv==null); });
+}
+function dependeDeGrupos(l){ return /^(\d+°|Mejor \d+°) /.test(l||''); }
 function etiqueta(p, lado){
   var id = lado==='L' ? p.local : p.visitante;
-  if(id) return {t:nombreEq(id) || id, lab:false};
-  var l = (lado==='L'?p.etiquetaL:p.etiquetaV) || 'A definir';
+  var lab0 = lado==='L' ? p.etiquetaL : p.etiquetaV;
+  if(id && !(p.fase!=='Zona' && dependeDeGrupos(lab0) && !gruposCompletos())) return {t:nombreEq(id) || id, lab:false};
+  var l = lab0 || 'A definir';
   var g = /^(Ganador|Perdedor) (P\d+)$/.exec(l);
   if(g){ var ref = D.partidos.filter(function(x){ return x.id===g[2]; })[0]; var f = ref && / · (.+)$/.exec(ref.fase||''); if(f) l = g[1] + ' ' + f[1].toLowerCase(); }
   return {t:l, lab:true};
@@ -881,6 +887,7 @@ function rPosiciones(){
 /* ============ Resolver cruces (admin) ============ */
 function resolverEtiqueta(l, T){
   if(!l) return '';
+  if(dependeDeGrupos(l) && !gruposCompletos()) return '';
   var m = /^(\d+)° (.+)$/.exec(l);
   if(m){ var r = (T[m[2]]||[])[+m[1]-1]; return r ? r.id : ''; }
   m = /^Mejor (\d+)° #(\d+)$/.exec(l);
