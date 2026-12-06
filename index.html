@@ -223,6 +223,7 @@ td.pts{font-weight:700;color:var(--azul)}
   <button class="tab" data-t="fixture" aria-selected="false">Fixture</button>
   <button class="tab" data-t="posiciones" aria-selected="false">Posiciones</button>
   <button class="tab" data-t="carga" aria-selected="false">Carga de resultados</button>
+  <button class="tab" data-t="acceso" aria-selected="false">Acceso fiesta</button>
   <button class="tab" data-t="admin" aria-selected="false">Admin</button>
 </div></nav>
 
@@ -236,6 +237,7 @@ td.pts{font-weight:700;color:var(--azul)}
   <section id="s-fixture" hidden></section>
   <section id="s-posiciones" hidden></section>
   <section id="s-carga" hidden></section>
+  <section id="s-acceso" hidden></section>
   <section id="s-admin" hidden></section>
 </main>
 <div class="toast" id="toast"></div>
@@ -303,7 +305,7 @@ function pintarHeader(){
 }
 function render(){
   if(!D) return;
-  ({inicio:rInicio, inscripcion:rInscripcion, fiesta:rFiesta, equipos:rEquipos, fixture:rFixture, posiciones:rPosiciones, carga:rCarga, admin:rAdmin})[TAB]();
+  ({inicio:rInicio, inscripcion:rInscripcion, fiesta:rFiesta, equipos:rEquipos, fixture:rFixture, posiciones:rPosiciones, carga:rCarga, acceso:rAcceso, admin:rAdmin})[TAB]();
 }
 
 /* ============ Inicio ============ */
@@ -681,43 +683,44 @@ function aEntradas(){
   $('#adm').querySelectorAll('[data-emai]').forEach(function(b){ b.onclick = function(){ b.disabled = true; guardar(api('adminReenviarEntradas', PIN, b.dataset.emai)); }; });
   $('#adm').querySelectorAll('[data-eelim]').forEach(function(b){ b.onclick = function(){ if(confirm('¿Eliminar esta reserva? Las entradas vuelven a la venta.')) guardar(api('adminEliminarEntrada', PIN, b.dataset.eelim), 'Reserva eliminada'); }; });
 }
-function aPuerta(){
-  $('#adm').innerHTML = '<div class="card"><h2>Control de puerta</h2><div class="muted small">Escaneá el código de barras del DNI con un lector (USB o Bluetooth) o tipeá el número y apretá Enter. Cada DNI entra una sola vez.</div>'
+function aPuerta(cont, modo){
+  cont = cont || $('#adm'); var acc = modo==='acceso', P = acc ? PINR : PIN, fP = acc ? 'cargaPuerta' : 'adminPuerta', fI = acc ? 'cargaIngreso' : 'adminIngreso';
+  cont.innerHTML = '<div class="card"><h2>Control de puerta</h2><div class="muted small">Escaneá el código de barras del DNI con un lector (USB o Bluetooth) o tipeá el número y apretá Enter. Cada DNI entra una sola vez.</div>'
     + '<form id="p-form" class="row" style="margin-top:10px"><input type="text" id="p-in" class="grow" autocomplete="off" placeholder="Escaneá o tipeá el DNI" style="width:auto"><button class="btn">Buscar</button></form>'
     + '<div id="p-res"></div></div>'
     + '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Con entrada confirmada</h3><span class="muted small" id="p-cnt"></span></div><input type="search" id="p-filtro" placeholder="Buscar por nombre, apellido, DNI o equipo" style="margin:8px 0;font-size:17px"><div id="p-lista" class="small"></div></div>';
   var lista = [];
   var norm = function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\./g,''); };
   var pintar = function(){
-    var ws = norm($('#p-filtro').value).split(/\s+/).filter(Boolean);
+    var ws = norm($('#p-filtro', cont).value).split(/\s+/).filter(Boolean);
     var res = lista.filter(function(p){ var h = norm(p.nombre+' '+p.dni+' '+p.origen); return ws.every(function(w){ return h.indexOf(w)>=0; }); });
-    $('#p-lista').innerHTML = (ws.length && !res.length ? '<div class="muted">No aparece nadie con eso.</div>' : '') + res.slice(0, ws.length ? 60 : 400).map(function(p){
+    $('#p-lista', cont).innerHTML = (ws.length && !res.length ? '<div class="muted">No aparece nadie con eso.</div>' : '') + res.slice(0, ws.length ? 60 : 400).map(function(p){
       return '<div class="prow'+(p.ingreso?' in':'')+'" style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e3e8d6"><div><b>'+esc(p.nombre)+'</b> · DNI '+esc(p.dni)+' <span class="muted">· '+esc(p.origen)+'</span></div>'
         + (p.ingreso ? '<span class="estado confirmado">ingresó</span>' : '<button class="btn verde sm" data-in="'+esc(p.dni)+'" style="white-space:nowrap">✓ Entró</button>') + '</div>';
     }).join('') || (ws.length ? '' : '<div class="muted">Nadie con entrada confirmada todavía.</div>');
-    $('#p-lista').querySelectorAll('[data-in]').forEach(function(b){ b.onclick = function(){ b.disabled = true; b.textContent = '…'; marcar(b.dataset.in); }; });
+    $('#p-lista', cont).querySelectorAll('[data-in]').forEach(function(b){ b.onclick = function(){ b.disabled = true; b.textContent = '…'; marcar(b.dataset.in); }; });
   };
-  var cargarP = function(){ api('adminPuerta', PIN).then(function(r){ lista = r.lista; $('#p-cnt').textContent = r.ingresados+' de '+lista.length+' ingresaron'; pintar(); }).catch(function(e){ toast(e.message); }); };
-  $('#p-filtro').oninput = pintar;
+  var cargarP = function(){ api(fP, P).then(function(r){ lista = r.lista; $('#p-cnt', cont).textContent = r.ingresados+' de '+lista.length+' ingresaron'; pintar(); }).catch(function(e){ toast(e.message); }); };
+  $('#p-filtro', cont).oninput = pintar;
   var marcar = function(v){
-    $('#p-res').innerHTML = '<div class="msg">Buscando…</div>';
-    api('adminIngreso', PIN, v).then(function(r){
+    $('#p-res', cont).innerHTML = '<div class="msg">Buscando…</div>';
+    api(fI, P, v).then(function(r){
       var tit = r.estado==='ok' ? '✅ Puede pasar' : r.estado==='repetido' ? '⚠️ Ya ingresó' : r.estado==='invalido' ? '❓ No se leyó' : '⛔ Sin entrada';
-      $('#p-res').innerHTML = '<div class="msg '+(r.estado==='ok'?'ok':'err')+' puerta"><div class="pt">'+tit+'</div>'
+      $('#p-res', cont).innerHTML = '<div class="msg '+(r.estado==='ok'?'ok':'err')+' puerta"><div class="pt">'+tit+'</div>'
         + (r.persona ? '<div>'+esc(r.persona.nombre)+' · DNI '+esc(r.dni)+'</div><div class="small">'+esc(r.persona.origen)+'</div>' : (r.dni ? '<div>DNI '+esc(r.dni)+(r.leido?' · '+esc(r.leido):'')+'</div>' : ''))
         + (r.texto ? '<div class="small">'+esc(r.texto)+'</div>' : '') + '</div>';
       if(r.estado==='ok'){ lista.forEach(function(p){ if(String(p.dni)===String(r.dni)) p.ingreso = true; }); pintar(); cargarP(); }
       else pintar();
       window.scrollTo({top:0,behavior:'smooth'});
-    }).catch(function(e){ $('#p-res').innerHTML = '<div class="msg err">'+esc(e.message)+'</div>'; pintar(); });
+    }).catch(function(e){ $('#p-res', cont).innerHTML = '<div class="msg err">'+esc(e.message)+'</div>'; pintar(); });
   };
-  $('#p-form').onsubmit = function(ev){
+  $('#p-form', cont).onsubmit = function(ev){
     ev.preventDefault();
-    var v = $('#p-in').value; if(!v.trim()) return;
-    $('#p-in').value = ''; marcar(v); $('#p-in').focus();
+    var v = $('#p-in', cont).value; if(!v.trim()) return;
+    $('#p-in', cont).value = ''; marcar(v); $('#p-in', cont).focus();
   };
   cargarP();
-  $('#p-in').focus();
+  $('#p-in', cont).focus();
 }
 
 /* ============ Equipos ============ */
@@ -913,6 +916,21 @@ function resolverEtiqueta(l, T){
     return m[1]==='Ganador' ? gan : per;
   }
   return '';
+}
+
+function rAcceso(){
+  var s = $('#s-acceso');
+  if(!PINR){
+    s.innerHTML = '<form class="card" id="f-pina" style="max-width:360px"><h2>Acceso fiesta</h2><label for="pina">Contraseña (la de Carga de resultados)</label><input type="password" id="pina" inputmode="numeric" autocomplete="current-password"><button class="btn" style="margin-top:12px;width:100%">Entrar</button><div id="pina-msg"></div></form>';
+    $('#f-pina').onsubmit = function(e){
+      e.preventDefault(); var p = $('#pina').value;
+      api('resultadosData', p).then(function(d){ PINR = p; D = d; rAcceso(); }).catch(function(){ $('#pina-msg').innerHTML = '<div class="msg err">Contraseña incorrecta</div>'; });
+    };
+    return;
+  }
+  s.innerHTML = '<div class="card row" style="justify-content:space-between"><h2 style="margin:0">Acceso fiesta</h2><button type="button" class="btn ghost sm" id="a-salir">Salir</button></div><div id="acceso"></div>';
+  $('#a-salir').onclick = function(){ PINR = null; rAcceso(); };
+  aPuerta($('#acceso'), 'acceso');
 }
 
 /* ============ Carga de resultados ============ */
@@ -1132,7 +1150,7 @@ function aConfig(){
 }
 
 cargar();
-setInterval(function(){ if(!PIN && TAB!=='inscripcion' && TAB!=='fiesta' && TAB!=='carga') api('getPublicData').then(function(d){ D=d; pintarHeader(); render(); }).catch(function(){}); }, 60000);
+setInterval(function(){ if(!PIN && TAB!=='inscripcion' && TAB!=='fiesta' && TAB!=='carga' && TAB!=='acceso') api('getPublicData').then(function(d){ D=d; pintarHeader(); render(); }).catch(function(){}); }, 60000);
 </script>
 </body>
 </html>
