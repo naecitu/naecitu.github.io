@@ -720,6 +720,9 @@ function aPuerta(cont, modo){
     $('#p-in', cont).value = ''; marcar(v); $('#p-in', cont).focus();
   };
   cargarP();
+  var pEl = $('#p-lista', cont);
+  clearInterval(window._pTimer);
+  window._pTimer = setInterval(function(){ if(!document.body.contains(pEl)){ clearInterval(window._pTimer); return; } cargarP(); }, 60000);
   $('#p-in', cont).focus();
 }
 
