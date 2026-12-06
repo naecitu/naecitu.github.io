@@ -685,28 +685,36 @@ function aPuerta(){
   $('#adm').innerHTML = '<div class="card"><h2>Control de puerta</h2><div class="muted small">Escaneá el código de barras del DNI con un lector (USB o Bluetooth) o tipeá el número y apretá Enter. Cada DNI entra una sola vez.</div>'
     + '<form id="p-form" class="row" style="margin-top:10px"><input type="text" id="p-in" class="grow" autocomplete="off" placeholder="Escaneá o tipeá el DNI" style="width:auto"><button class="btn">Buscar</button></form>'
     + '<div id="p-res"></div></div>'
-    + '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Con entrada confirmada</h3><span class="muted small" id="p-cnt"></span></div><input type="text" id="p-filtro" placeholder="Filtrar por nombre o DNI" style="margin:8px 0"><div id="p-lista" class="small"></div></div>';
+    + '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Con entrada confirmada</h3><span class="muted small" id="p-cnt"></span></div><input type="search" id="p-filtro" placeholder="Buscar por nombre, apellido, DNI o equipo" style="margin:8px 0;font-size:17px"><div id="p-lista" class="small"></div></div>';
   var lista = [];
+  var norm = function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\./g,''); };
   var pintar = function(){
-    var f = $('#p-filtro').value.toLowerCase();
-    $('#p-lista').innerHTML = lista.filter(function(p){ return !f || (p.nombre+' '+p.dni).toLowerCase().indexOf(f)>=0; }).map(function(p){
-      return '<div class="prow'+(p.ingreso?' in':'')+'"><b>'+esc(p.nombre)+'</b> · DNI '+esc(p.dni)+' <span class="muted">· '+esc(p.origen)+'</span>'+(p.ingreso?' <span class="estado confirmado">ingresó</span>':'')+'</div>';
-    }).join('') || '<div class="muted">Nadie con entrada confirmada todavía.</div>';
+    var ws = norm($('#p-filtro').value).split(/\s+/).filter(Boolean);
+    var res = lista.filter(function(p){ var h = norm(p.nombre+' '+p.dni+' '+p.origen); return ws.every(function(w){ return h.indexOf(w)>=0; }); });
+    $('#p-lista').innerHTML = (ws.length && !res.length ? '<div class="muted">No aparece nadie con eso.</div>' : '') + res.slice(0, ws.length ? 60 : 400).map(function(p){
+      return '<div class="prow'+(p.ingreso?' in':'')+'" style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e3e8d6"><div><b>'+esc(p.nombre)+'</b> · DNI '+esc(p.dni)+' <span class="muted">· '+esc(p.origen)+'</span></div>'
+        + (p.ingreso ? '<span class="estado confirmado">ingresó</span>' : '<button class="btn verde sm" data-in="'+esc(p.dni)+'" style="white-space:nowrap">✓ Entró</button>') + '</div>';
+    }).join('') || (ws.length ? '' : '<div class="muted">Nadie con entrada confirmada todavía.</div>');
+    $('#p-lista').querySelectorAll('[data-in]').forEach(function(b){ b.onclick = function(){ b.disabled = true; b.textContent = '…'; marcar(b.dataset.in); }; });
   };
   var cargarP = function(){ api('adminPuerta', PIN).then(function(r){ lista = r.lista; $('#p-cnt').textContent = r.ingresados+' de '+lista.length+' ingresaron'; pintar(); }).catch(function(e){ toast(e.message); }); };
   $('#p-filtro').oninput = pintar;
-  $('#p-form').onsubmit = function(ev){
-    ev.preventDefault();
-    var v = $('#p-in').value; if(!v.trim()) return;
-    $('#p-in').value = ''; $('#p-res').innerHTML = '<div class="msg">Buscando…</div>';
+  var marcar = function(v){
+    $('#p-res').innerHTML = '<div class="msg">Buscando…</div>';
     api('adminIngreso', PIN, v).then(function(r){
       var tit = r.estado==='ok' ? '✅ Puede pasar' : r.estado==='repetido' ? '⚠️ Ya ingresó' : r.estado==='invalido' ? '❓ No se leyó' : '⛔ Sin entrada';
       $('#p-res').innerHTML = '<div class="msg '+(r.estado==='ok'?'ok':'err')+' puerta"><div class="pt">'+tit+'</div>'
         + (r.persona ? '<div>'+esc(r.persona.nombre)+' · DNI '+esc(r.dni)+'</div><div class="small">'+esc(r.persona.origen)+'</div>' : (r.dni ? '<div>DNI '+esc(r.dni)+(r.leido?' · '+esc(r.leido):'')+'</div>' : ''))
         + (r.texto ? '<div class="small">'+esc(r.texto)+'</div>' : '') + '</div>';
-      if(r.estado==='ok') cargarP();
-      $('#p-in').focus();
-    }).catch(function(e){ $('#p-res').innerHTML = '<div class="msg err">'+esc(e.message)+'</div>'; });
+      if(r.estado==='ok'){ lista.forEach(function(p){ if(String(p.dni)===String(r.dni)) p.ingreso = true; }); pintar(); cargarP(); }
+      else pintar();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }).catch(function(e){ $('#p-res').innerHTML = '<div class="msg err">'+esc(e.message)+'</div>'; pintar(); });
+  };
+  $('#p-form').onsubmit = function(ev){
+    ev.preventDefault();
+    var v = $('#p-in').value; if(!v.trim()) return;
+    $('#p-in').value = ''; marcar(v); $('#p-in').focus();
   };
   cargarP();
   $('#p-in').focus();
